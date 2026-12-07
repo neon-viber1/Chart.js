@@ -178,6 +178,58 @@ describe('Category scale tests', function() {
     expect(scale.getLabelForValue(1)).toBe('tick2');
   });
 
+  it('Should only map numeric indices to labels in getLabelForValue', function() {
+    var chart = window.acquireChart({
+      type: 'line',
+      data: {
+        datasets: [{
+          data: [1, 2, 3, 4, 5]
+        }],
+        labels: ['a', 'b', '1', 'c', 'd']
+      },
+      options: {
+        scales: {
+          x: {type: 'category'}
+        }
+      }
+    });
+
+    var scale = chart.scales.x;
+
+    expect(scale.getLabelForValue(0)).toBe('a');
+    expect(scale.getLabelForValue(1)).toBe('b');
+    expect(scale.getLabelForValue(2)).toBe('1');
+    expect(scale.getLabelForValue('2')).toBe('2');
+    expect(scale.getLabelForValue('1')).toBe('1');
+    expect(scale.getLabelForValue('b')).toBe('b');
+    expect(scale.getLabelForValue(-1)).toBe(-1);
+    expect(scale.getLabelForValue(5)).toBe(5);
+    expect(scale.getLabelForValue(null)).toBe(null);
+    expect(scale.getLabelForValue(undefined)).toBe(undefined);
+  });
+
+  it('Should not map a string value to a label index in the tooltip', function() {
+    var chart = window.acquireChart({
+      type: 'scatter',
+      data: {
+        labels: ['a', 'b', '1', 'c', 'd'],
+        datasets: [{
+          data: [{x: 0, y: 'b'}, {x: 1, y: '1'}]
+        }]
+      },
+      options: {
+        scales: {
+          x: {type: 'linear'},
+          y: {type: 'category'}
+        }
+      }
+    });
+
+    var meta = chart.getDatasetMeta(0);
+    var point = meta.controller.getLabelAndValue(1);
+    expect(point.value).toBe('(1, 1)');
+  });
+
   it('Should get the correct pixel for a value when horizontal', function() {
     var chart = window.acquireChart({
       type: 'line',
