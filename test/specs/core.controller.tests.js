@@ -2335,5 +2335,74 @@ describe('Chart', function() {
       });
       expect(chart.platform).toBeInstanceOf(Chart.platforms.BasicPlatform);
     });
+
+    it('should create a separate instance per chart when a class is given', function() {
+      const config = {platform: Chart.platforms.BasicPlatform, type: 'line'};
+      const chart1 = acquireChart(config);
+      const chart2 = acquireChart(config);
+      expect(chart1.platform).toBeInstanceOf(Chart.platforms.BasicPlatform);
+      expect(chart2.platform).toBeInstanceOf(Chart.platforms.BasicPlatform);
+      expect(chart1.platform).not.toBe(chart2.platform);
+    });
+
+    it('should use the platform instance provided in config', function() {
+      const platform = new Chart.platforms.BasicPlatform();
+      const chart = acquireChart({platform, type: 'line'});
+      expect(chart.platform).toBe(platform);
+    });
+
+    it('should use an instance of a custom platform class', function() {
+      class CustomPlatform extends Chart.platforms.BasicPlatform {}
+      const platform = new CustomPlatform();
+      const chart = acquireChart({platform, type: 'line'});
+      expect(chart.platform).toBe(platform);
+      const chart2 = acquireChart({platform: CustomPlatform, type: 'line'});
+      expect(chart2.platform).toBeInstanceOf(CustomPlatform);
+      expect(chart2.platform).not.toBe(platform);
+    });
+
+    it('should share a platform instance between charts', function() {
+      const platform = new Chart.platforms.BasicPlatform();
+      const chart1 = acquireChart({platform, type: 'line'});
+      const chart2 = acquireChart({platform, type: 'bar'});
+      expect(chart1.platform).toBe(platform);
+      expect(chart2.platform).toBe(chart1.platform);
+      expect(chart1.options.animation).toBe(false);
+      expect(chart2.options.animation).toBe(false);
+    });
+
+    it('should call updateConfig for every chart using a shared instance', function() {
+      const platform = new Chart.platforms.BasicPlatform();
+      spyOn(platform, 'updateConfig').and.callThrough();
+      const chart1 = acquireChart({platform, type: 'line'});
+      const chart2 = acquireChart({platform, type: 'bar'});
+      expect(platform.updateConfig).toHaveBeenCalledTimes(2);
+      expect(platform.updateConfig.calls.argsFor(0)[0].type).toBe('line');
+      expect(platform.updateConfig.calls.argsFor(1)[0].type).toBe('bar');
+      expect(chart1.platform).toBe(chart2.platform);
+    });
+
+    it('should keep a shared DomPlatform working after another chart is destroyed', async function() {
+      const platform = new Chart.platforms.DomPlatform();
+      const config = {
+        platform,
+        type: 'line',
+        data: {labels: ['A', 'B', 'C', 'D'], datasets: [{data: [10, 20, 30, 100]}]},
+        options: {animation: false}
+      };
+      const chart1 = acquireChart(config);
+      const chart2 = acquireChart(config);
+      expect(chart1.platform).toBe(chart2.platform);
+
+      chart1.destroy();
+
+      expect(chart2.platform).toBe(platform);
+      expect(chart2.canvas).toBeTruthy();
+      expect(chart2.ctx).toBeTruthy();
+
+      const point = chart2.getDatasetMeta(0).data[1];
+      await jasmine.triggerMouseEvent(chart2, 'mousemove', point);
+      expect(chart2.getActiveElements()).toEqual([{datasetIndex: 0, index: 1, element: point}]);
+    });
   });
 });

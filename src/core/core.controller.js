@@ -18,6 +18,21 @@ import {debounce} from '../helpers/helpers.extras.js';
  */
 
 const KNOWN_POSITIONS = ['top', 'bottom', 'left', 'right', 'chartArea'];
+/**
+ * Resolves the platform of a chart. A platform class is instantiated for the chart,
+ * a platform instance is used as is (and can be shared between charts) and
+ * if nothing is provided, the platform is detected from the canvas.
+ * @param {*} platform - platform class or instance from the chart config
+ * @param {*} canvas - the canvas the chart is created for
+ * @returns {*} the platform used by the chart
+ */
+function resolvePlatform(platform, canvas) {
+  if (platform === null || platform === undefined) {
+    return new (_detectPlatform(canvas))();
+  }
+  return typeof platform === 'function' ? new platform() : platform;
+}
+
 function positionIsHorizontal(position, axis) {
   return position === 'top' || position === 'bottom' || (KNOWN_POSITIONS.indexOf(position) === -1 && axis === 'x');
 }
@@ -133,7 +148,7 @@ class Chart {
 
     const options = config.createResolver(config.chartOptionScopes(), this.getContext());
 
-    this.platform = new (config.platform || _detectPlatform(initialCanvas))();
+    this.platform = resolvePlatform(config.platform, initialCanvas);
     this.platform.updateConfig(config);
 
     const context = this.platform.acquireContext(initialCanvas, options.aspectRatio);
