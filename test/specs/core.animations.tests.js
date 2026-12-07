@@ -130,6 +130,58 @@ describe('Chart.animations', function() {
     }, 50);
   });
 
+  it('should not assign shared options when the target options were replaced during the animation', function(done) {
+    const chart = {
+      draw: function() {},
+      options: {}
+    };
+    const anims = new Chart.Animations(chart, {option: {duration: 100}});
+    const initial = {option: 2, $shared: true};
+    const hovered = {option: 10, $shared: true};
+    const replacement = {option: 2, $shared: true};
+    const target = {options: initial};
+
+    expect(anims.update(target, {options: hovered})).toBeTrue();
+    expect(target.options !== hovered).toBeTrue();
+
+    Chart.animator.start(chart);
+
+    // e.g. an update without animations replaces the element options
+    target.options = replacement;
+
+    setTimeout(function() {
+      expect(Chart.animator.running(chart)).toBeFalse();
+      expect(target.options === replacement).toBeTrue();
+
+      Chart.animator.remove(chart);
+      done();
+    }, 250);
+  });
+
+  it('should only assign the latest requested shared options to the target', function(done) {
+    const chart = {
+      draw: function() {},
+      options: {}
+    };
+    const anims = new Chart.Animations(chart, {option: {duration: 100}});
+    const normal = {option: 2, $shared: true};
+    const hovered = {option: 10, $shared: true};
+    const target = {options: normal};
+
+    anims.update(target, {options: hovered});
+    anims.update(target, {options: normal});
+
+    Chart.animator.start(chart);
+
+    setTimeout(function() {
+      expect(Chart.animator.running(chart)).toBeFalse();
+      expect(target.options === normal).toBeTrue();
+
+      Chart.animator.remove(chart);
+      done();
+    }, 250);
+  });
+
   it('should assign final shared options to target after animations complete', function(done) {
     const chart = {
       draw: function() {},

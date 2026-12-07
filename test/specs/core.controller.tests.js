@@ -2336,4 +2336,85 @@ describe('Chart', function() {
       expect(chart.platform).toBeInstanceOf(Chart.platforms.BasicPlatform);
     });
   });
+
+  describe('hover state with update("none") during hover transitions', function() {
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    function create(type) {
+      return window.acquireChart({
+        type,
+        data: {
+          labels: ['A', 'B', 'C', 'D'],
+          datasets: [{
+            data: [10, 20, 30, 100],
+            backgroundColor: 'rgb(255, 0, 0)',
+            borderColor: 'rgb(0, 255, 0)',
+            hoverBackgroundColor: 'rgb(0, 0, 255)',
+            hoverBorderColor: 'rgb(255, 255, 0)',
+            pointRadius: 3,
+            pointHoverRadius: 10
+          }]
+        },
+        options: {
+          animation: {duration: 0},
+          transitions: {active: {animation: {duration: 200}}},
+          plugins: {tooltip: {enabled: false}, legend: false},
+          hover: {mode: 'nearest', intersect: true}
+        }
+      });
+    }
+
+    function away(chart) {
+      return {x: chart.chartArea.left + 1, y: chart.chartArea.top + 1};
+    }
+
+    it('should leave hover state when updated without animation during hover-in', async function() {
+      const chart = create('line');
+      const point = chart.getDatasetMeta(0).data[1];
+      await jasmine.triggerMouseEvent(chart, 'mousemove', point);
+      chart.update('none');
+      await jasmine.triggerMouseEvent(chart, 'mousemove', away(chart));
+      await sleep(400);
+      expect(chart.getActiveElements()).toEqual([]);
+      expect(point.options.backgroundColor).toBe('rgb(255, 0, 0)');
+      expect(point.options.borderColor).toBe('rgb(0, 255, 0)');
+      expect(point.options.radius).toBe(3);
+    });
+
+    it('should keep hover state when updated without animation during hover-out', async function() {
+      const chart = create('line');
+      const point = chart.getDatasetMeta(0).data[1];
+      await jasmine.triggerMouseEvent(chart, 'mousemove', point);
+      await sleep(400);
+      await jasmine.triggerMouseEvent(chart, 'mousemove', away(chart));
+      chart.update('none');
+      await jasmine.triggerMouseEvent(chart, 'mousemove', point);
+      await sleep(400);
+      expect(point.options.backgroundColor).toBe('rgb(0, 0, 255)');
+      expect(point.options.borderColor).toBe('rgb(255, 255, 0)');
+      expect(point.options.radius).toBe(10);
+    });
+
+    it('should end unhovered when hovering in and out without updates', async function() {
+      const chart = create('line');
+      const point = chart.getDatasetMeta(0).data[1];
+      await jasmine.triggerMouseEvent(chart, 'mousemove', point);
+      await jasmine.triggerMouseEvent(chart, 'mousemove', away(chart));
+      await sleep(400);
+      expect(point.options.backgroundColor).toBe('rgb(255, 0, 0)');
+      expect(point.options.radius).toBe(3);
+    });
+
+    it('should leave hover state for bars when updated without animation during hover-in', async function() {
+      const chart = create('bar');
+      const bar = chart.getDatasetMeta(0).data[1];
+      await jasmine.triggerMouseEvent(chart, 'mousemove', bar.getCenterPoint());
+      chart.update('none');
+      await jasmine.triggerMouseEvent(chart, 'mousemove', away(chart));
+      await sleep(400);
+      expect(chart.getActiveElements()).toEqual([]);
+      expect(bar.options.backgroundColor).toBe('rgb(255, 0, 0)');
+      expect(bar.options.borderColor).toBe('rgb(0, 255, 0)');
+    });
+  });
 });
