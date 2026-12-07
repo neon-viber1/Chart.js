@@ -103,6 +103,10 @@ const chart = new Chart(ctx, {
 
 When using a bundler, the helper functions have to be imported separately, for a full explanation of this please head over to the [integration](../getting-started/integration.md#helper-functions) page
 
+### CSS zoom
+
+Pointer positions account for the CSS `zoom` property applied to the canvas or any of its ancestors, in browsers that expose [`Element.currentCSSZoom`](https://developer.mozilla.org/en-US/docs/Web/API/Element/currentCSSZoom). CSS `transform` scaling is not compensated.
+
 ## Modes
 
 When configuring the interaction with the graph via `interaction`, `hover` or `tooltips`, a number of different modes are available.

@@ -279,6 +279,110 @@ describe('DOM helpers tests', function() {
   });
 
   describe('getRelativePosition', function() {
+    describe('CSS zoom', function() {
+      function createZoomChart(canvasStyle, wrapperZoom, outerZoom) {
+        const chart = window.acquireChart({
+          type: 'bar',
+          data: {
+            labels: ['January', 'February', 'March', 'April'],
+            datasets: [{data: [10, 20, 30, 40]}]
+          },
+          options: {
+            animation: false,
+            responsive: false,
+            plugins: {legend: false, title: false}
+          }
+        }, {
+          canvas: {width: 400, height: 300, style: canvasStyle || ''},
+        });
+        const wrapper = chart.canvas.parentNode;
+        if (wrapperZoom) {
+          wrapper.style.zoom = wrapperZoom;
+        }
+        if (outerZoom) {
+          const outer = document.createElement('div');
+          outer.style.zoom = outerZoom;
+          wrapper.parentNode.insertBefore(outer, wrapper);
+          outer.appendChild(wrapper);
+        }
+        return chart;
+      }
+
+      // Dispatches a mousemove over the canvas at chart coordinates (x, y),
+      // as the browser reports it: in zoomed (visual) pixels.
+      function hoverAt(chart, x, y) {
+        const canvas = chart.canvas;
+        const style = getComputedStyle(canvas);
+        const rect = canvas.getBoundingClientRect();
+        const zoom = canvas.currentCSSZoom || 1;
+        const left = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+        const top = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+        // content box size in unzoomed CSS pixels (differs from the chart size for border-box)
+        const contentW = rect.width / zoom - 2 * left;
+        const contentH = rect.height / zoom - 2 * top;
+        let captured;
+        canvas.addEventListener('mousemove', e => {
+          captured = e;
+        }, {once: true});
+        canvas.dispatchEvent(new MouseEvent('mousemove', {
+          clientX: rect.left + (left + x * contentW / chart.width) * zoom,
+          clientY: rect.top + (top + y * contentH / chart.height) * zoom,
+          bubbles: true
+        }));
+        return captured;
+      }
+
+      function expectBarHover(chart, index) {
+        const bar = chart.getDatasetMeta(0).data[index];
+        const y = bar.y + 5;
+        const evt = hoverAt(chart, bar.x, y);
+        const pos = helpers.getRelativePosition(evt, chart);
+        expect(Math.abs(pos.x - Math.round(bar.x))).toBeLessThanOrEqual(1);
+        expect(Math.abs(pos.y - Math.round(y))).toBeLessThanOrEqual(1);
+        const active = chart.getElementsAtEventForMode(evt, 'nearest', {intersect: true}, false);
+        expect(active.length).toBe(1);
+        expect(active[0].index).toBe(index);
+      }
+
+      beforeEach(function() {
+        if (!('currentCSSZoom' in Element.prototype)) {
+          pending('CSS zoom not supported');
+        }
+      });
+
+      it('should map positions without zoom', function() {
+        expectBarHover(createZoomChart(), 1);
+      });
+
+      it('should map positions with zoom on the canvas', function() {
+        const chart = createZoomChart('zoom: 2');
+        expect(chart.canvas.currentCSSZoom).toBe(2);
+        expectBarHover(chart, 1);
+      });
+
+      it('should map positions with zoom on the wrapper', function() {
+        expectBarHover(createZoomChart('', '2'), 1);
+      });
+
+      it('should map positions with nested zoom', function() {
+        const chart = createZoomChart('', '2', '1.5');
+        expect(chart.canvas.currentCSSZoom).toBe(3);
+        expectBarHover(chart, 2);
+      });
+
+      it('should map positions with zoom lower than 1', function() {
+        expectBarHover(createZoomChart('', '0.5'), 3);
+      });
+
+      it('should map positions with zoom, padding and border (content-box)', function() {
+        expectBarHover(createZoomChart('padding: 10px; border: 5px solid; box-sizing: content-box', '2'), 1);
+      });
+
+      it('should map positions with zoom, padding and border (border-box)', function() {
+        expectBarHover(createZoomChart('padding: 10px; border: 5px solid; box-sizing: border-box', '2'), 1);
+      });
+    });
+
     it('should use offsetX/Y when available', function() {
       const event = {offsetX: 50, offsetY: 100};
       const chart = window.acquireChart({}, {

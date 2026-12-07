@@ -291,6 +291,30 @@ describe('Chart', function() {
       expect(chart.getActiveElements()).toEqual([{datasetIndex: 0, index: 1, element: point}]);
     });
 
+    it('should activate element on hover when the chart is affected by CSS zoom', async function() {
+      if (!('currentCSSZoom' in Element.prototype)) {
+        pending('CSS zoom not supported');
+      }
+      var chart = acquireChart({
+        type: 'line',
+        data: {
+          labels: ['A', 'B', 'C', 'D'],
+          datasets: [{
+            data: [10, 20, 30, 100]
+          }]
+        }
+      });
+      chart.canvas.parentNode.style.zoom = '2';
+      var zoom = chart.canvas.currentCSSZoom;
+      expect(zoom).toBe(2);
+
+      var point = chart.getDatasetMeta(0).data[2];
+
+      // the test util offsets from the bounding rect, which is in zoomed pixels
+      await jasmine.triggerMouseEvent(chart, 'mousemove', {x: point.x * zoom, y: point.y * zoom});
+      expect(chart.getActiveElements()).toEqual([{datasetIndex: 0, index: 2, element: point}]);
+    });
+
     it('should handle changing the events at runtime', async function() {
       var chart = acquireChart({
         type: 'line',
