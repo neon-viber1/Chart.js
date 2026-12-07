@@ -3,6 +3,9 @@ import Animation from './core.animation.js';
 import defaults from './core.defaults.js';
 import {isArray, isObject} from '../helpers/helpers.core.js';
 
+// Latest shared options requested for each animated (private) options object
+const latestSharedOptions = new WeakMap();
+
 export default class Animations {
   constructor(chart, config) {
     this._chart = chart;
@@ -52,8 +55,12 @@ export default class Animations {
       // Going to shared options:
       // After all animations are done, assign the shared options object to the element
       // So any new updates to the shared options are observed
-      awaitAll(target.options.$animations, newOptions).then(() => {
-        target.options = newOptions;
+      // Only if the element still owns the animated options and this is the latest request.
+      latestSharedOptions.set(options, newOptions);
+      awaitAll(options.$animations, newOptions).then(() => {
+        if (target.options === options && latestSharedOptions.get(options) === newOptions) {
+          target.options = newOptions;
+        }
       }, () => {
         // rejected, noop
       });
