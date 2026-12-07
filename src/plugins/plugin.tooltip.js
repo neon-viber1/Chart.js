@@ -466,6 +466,7 @@ export class Tooltip extends Element {
 
     this.opacity = 0;
     this._active = [];
+    this._activeIsProgrammatic = false;
     this._eventPosition = undefined;
     this._size = undefined;
     this._cachedAnimations = undefined;
@@ -1125,6 +1126,7 @@ export class Tooltip extends Element {
       this._active = active;
       this._eventPosition = eventPosition;
       this._ignoreReplayEvents = true;
+      this._activeIsProgrammatic = true;
       this.update(true);
     }
   }
@@ -1144,6 +1146,9 @@ export class Tooltip extends Element {
 
     const options = this.options;
     const lastActive = this._active || [];
+    if (inChartArea || e.type === 'mouseout') {
+      this._activeIsProgrammatic = false;
+    }
     const active = this._getActiveElements(e, lastActive, replay, inChartArea);
 
     // When there are multiple items shown, but the tooltip position is nearest mode
@@ -1188,8 +1193,12 @@ export class Tooltip extends Element {
     }
 
     if (!inChartArea) {
-      // Let user control the active elements outside chartArea. Eg. using Legend.
-      // But make sure that active elements are still valid.
+      // Keep elements set programmatically (eg. from Legend onHover) outside chartArea,
+      // but clear the ones activated by the pointer.
+      // Make sure that kept active elements are still valid.
+      if (!this._activeIsProgrammatic) {
+        return [];
+      }
       return lastActive.filter(i =>
         this.chart.data.datasets[i.datasetIndex] &&
         this.chart.getDatasetMeta(i.datasetIndex).controller.getParsed(i.index) !== undefined

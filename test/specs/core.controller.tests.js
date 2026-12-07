@@ -362,7 +362,7 @@ describe('Chart', function() {
       expect(chart.getActiveElements()).toEqual([]);
     });
 
-    it('should not change the active elements when outside chartArea, except for mouseout', async function() {
+    it('should clear pointer-activated elements when outside chartArea', async function() {
       var chart = acquireChart({
         type: 'line',
         data: {
@@ -389,10 +389,64 @@ describe('Chart', function() {
       expect(chart.getActiveElements()).toEqual([{datasetIndex: 0, index: 0, element: point}]);
 
       await jasmine.triggerMouseEvent(chart, 'mousemove', {x: 1, y: 1});
-      expect(chart.getActiveElements()).toEqual([{datasetIndex: 0, index: 0, element: point}]);
+      expect(chart.getActiveElements()).toEqual([]);
+      expect(chart.tooltip.getActiveElements()).toEqual([]);
 
       await jasmine.triggerMouseEvent(chart, 'mouseout', {x: 1, y: 1});
+      expect(chart.getActiveElements()).toEqual([]);
       expect(chart.tooltip.getActiveElements()).toEqual([]);
+    });
+
+    describe('with padded layout', function() {
+      function create() {
+        return window.acquireChart({
+          type: 'line',
+          data: {
+            labels: ['A', 'B', 'C', 'D'],
+            datasets: [{data: [10, 20, 30, 100]}]
+          },
+          options: {
+            animation: false,
+            layout: {padding: 50}
+          }
+        });
+      }
+
+      it('should clear hover and tooltip when moving outside chartArea after a mousemove', async function() {
+        var chart = create();
+        var point = chart.getDatasetMeta(0).data[0];
+        var outside = {x: chart.chartArea.left - 20, y: point.y};
+
+        await jasmine.triggerMouseEvent(chart, 'mousemove', {x: point.x, y: point.y});
+        expect(chart.getActiveElements().length).toBe(1);
+        expect(chart.tooltip.getActiveElements().length).toBe(1);
+
+        await jasmine.triggerMouseEvent(chart, 'mousemove', outside);
+        expect(chart.getActiveElements()).toEqual([]);
+        expect(chart.tooltip.getActiveElements()).toEqual([]);
+      });
+
+      it('should keep elements set with setActiveElements when moving outside chartArea', async function() {
+        var chart = create();
+        var point = chart.getDatasetMeta(0).data[1];
+        var outside = {x: chart.chartArea.left - 20, y: point.y};
+
+        chart.setActiveElements([{datasetIndex: 0, index: 1}]);
+        await jasmine.triggerMouseEvent(chart, 'mousemove', outside);
+        expect(chart.getActiveElements()).toEqual([{datasetIndex: 0, index: 1, element: point}]);
+      });
+
+      it('should clear programmatic elements after an in-area hover followed by outside move', async function() {
+        var chart = create();
+        var p0 = chart.getDatasetMeta(0).data[0];
+        var p1 = chart.getDatasetMeta(0).data[1];
+
+        chart.setActiveElements([{datasetIndex: 0, index: 1}]);
+        await jasmine.triggerMouseEvent(chart, 'mousemove', {x: p0.x, y: p0.y});
+        expect(chart.getActiveElements()).toEqual([{datasetIndex: 0, index: 0, element: p0}]);
+        await jasmine.triggerMouseEvent(chart, 'mousemove', {x: chart.chartArea.left - 20, y: p1.y});
+        expect(chart.getActiveElements()).toEqual([]);
+      });
     });
   });
 

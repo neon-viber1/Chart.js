@@ -22,6 +22,8 @@ Namespace: `options`
 | `onHover` | `function` | `null` | Called when any of the events fire over chartArea. Passed the event, an array of active elements (bars, points, etc), and the chart.
 | `onClick` | `function` | `null` | Called if the event is of type `'mouseup'`, `'click'` or '`'contextmenu'` over chartArea. Passed the event, an array of active elements, and the chart.
 
+Elements activated by pointer events are deactivated when the pointer moves outside the chart area. Elements set with `setActiveElements` are kept until they are changed or until a `mouseout` event.
+
 ### Event Option
 
 For example, to have the chart only respond to click events, you could do:

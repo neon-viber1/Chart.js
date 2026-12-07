@@ -158,6 +158,8 @@ class Chart {
     this.currentDevicePixelRatio = undefined;
     this.chartArea = undefined;
     this._active = [];
+    /** @type {boolean} @private */
+    this._activeIsProgrammatic = false;
     this._lastEvent = undefined;
     this._listeners = {};
     /** @type {?{attach?: function, detach?: function, resize?: function}} */
@@ -1109,6 +1111,8 @@ class Chart {
     });
     const changed = !_elementsEqual(active, lastActive);
 
+    this._activeIsProgrammatic = true;
+
     if (changed) {
       this._active = active;
       // Make sure we don't use the previous mouse event to override the active elements in update.
@@ -1210,6 +1214,9 @@ class Chart {
     // This is done so we do not have to evaluate the active elements each animation frame
     // - it would be expensive.
     const useFinalPosition = replay;
+    if (inChartArea || e.type === 'mouseout') {
+      this._activeIsProgrammatic = false;
+    }
     const active = this._getActiveElements(e, lastActive, inChartArea, useFinalPosition);
     const isClick = _isClickEvent(e);
     const lastEvent = determineLastEvent(e, this._lastEvent, inChartArea, isClick);
@@ -1252,8 +1259,9 @@ class Chart {
     }
 
     if (!inChartArea) {
-      // Let user control the active elements outside chartArea. Eg. using Legend.
-      return lastActive;
+      // Keep elements set programmatically (eg. from Legend onHover) outside chartArea,
+      // but clear the ones activated by the pointer.
+      return this._activeIsProgrammatic ? lastActive : [];
     }
 
     const hoverOptions = this.options.hover;
