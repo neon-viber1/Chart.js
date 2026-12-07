@@ -66,6 +66,15 @@ const useOffsetPos = (x: number, y: number, target: HTMLElement | EventTarget) =
   (x > 0 || y > 0) && (!target || !(target as HTMLElement).shadowRoot);
 
 /**
+ * Gets the effective CSS `zoom` applied to the canvas (including its ancestors).
+ * Falls back to 1 when the browser does not expose `Element.currentCSSZoom`.
+ */
+function getCanvasZoom(canvas: HTMLCanvasElement): number {
+  const zoom = (canvas as HTMLCanvasElement & {currentCSSZoom?: number}).currentCSSZoom;
+  return typeof zoom === 'number' && isFinite(zoom) && zoom > 0 ? zoom : 1;
+}
+
+/**
  * @param e
  * @param canvas
  * @returns Canvas position
@@ -81,15 +90,18 @@ function getCanvasPosition(
   const touches = (e as TouchEvent).touches;
   const source = (touches && touches.length ? touches[0] : e) as MouseEvent;
   const {offsetX, offsetY} = source as MouseEvent;
+  const zoom = getCanvasZoom(canvas);
   let box = false;
   let x, y;
-  if (useOffsetPos(offsetX, offsetY, e.target)) {
+  // offsetX/Y semantics under CSS zoom differ between browsers, so use the
+  // bounding rect and convert to unzoomed CSS pixels instead.
+  if (zoom === 1 && useOffsetPos(offsetX, offsetY, e.target)) {
     x = offsetX;
     y = offsetY;
   } else {
     const rect = canvas.getBoundingClientRect();
-    x = source.clientX - rect.left;
-    y = source.clientY - rect.top;
+    x = (source.clientX - rect.left) / zoom;
+    y = (source.clientY - rect.top) / zoom;
     box = true;
   }
   return {x, y, box};
