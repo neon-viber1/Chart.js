@@ -380,6 +380,7 @@ export default defineConfig({
             'developers/publishing',
             ['api/', 'TypeDoc'],
             'developers/updates',
+            'developers/platforms',
           ]
         },
         {

@@ -3920,7 +3920,11 @@ export interface ChartConfiguration<
   data: ChartData<TType, TData, TLabel>;
   options?: ChartOptions<TType> | undefined;
   plugins?: Plugin<TType>[];
-  platform?: typeof BasePlatform;
+  /**
+   * Platform class or instance. A class is instantiated for each chart,
+   * an instance is used as is and can be shared between charts.
+   */
+  platform?: typeof BasePlatform | BasePlatform;
 }
 
 export interface ChartConfigurationCustomTypesPerDataset<
