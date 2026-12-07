@@ -189,12 +189,30 @@ These are the customisation options specific to Pie & Doughnut charts. These opt
 
 | Name | Type | Default | Description
 | ---- | ---- | ------- | -----------
-| `cutout` | `number`\|`string` | `50%` - for doughnut, `0` - for pie | The portion of the chart that is cut out of the middle. If `string` and ending with '%', percentage of the chart radius. `number` is considered to be pixels.
+| `cutout` | `number`\|`string` | `50%` - for doughnut, `0` - for pie | The portion of the chart that is cut out of the middle. If `string` and ending with '%', percentage of the outer radius, so the ring thickness is the outer radius × (1 − percentage) and scales with the chart size. `number` is the inner radius in pixels (not the ring thickness) and should be smaller than the outer radius to leave a ring. Can be [scriptable](../general/options.md#scriptable-options).
 | `radius` | `number`\|`string` | `100%` | The outer radius of the chart. If `string` and ending with '%', percentage of the maximum radius. `number` is considered to be pixels.
 | `rotation` | `number` | 0 | Starting angle to draw arcs from.
 | `circumference` | `number` | 360 | Sweep to allow arcs to cover.
 | `animation.animateRotate` | `boolean` | `true` | If true, the chart will animate in with a rotation animation. This property is in the `options.animation` object.
 | `animation.animateScale` | `boolean` | `false` | If true, will animate scaling the chart from the center outwards.
+
+### Fixed ring thickness
+
+`cutout` describes the inner radius, not the thickness of the ring. To keep the ring at a fixed pixel thickness regardless of the chart size, return the inner radius from a scriptable `cutout`. The example below gives a 12px thick ring:
+
+```javascript
+const thickness = 12;
+
+const config = {
+  type: 'doughnut',
+  data: data,
+  options: {
+    cutout: ({chart}) => Math.min(chart.chartArea.width, chart.chartArea.height) / 2 - thickness
+  }
+};
+```
+
+This is exact when `radius` is the default `'100%'` and `borderWidth`, `offset` and `spacing` are `0`. Otherwise those values reduce the available radius, so subtract them from the returned value as well.
 
 ## Default Options
 

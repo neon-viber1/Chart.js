@@ -330,6 +330,74 @@ describe('Chart.controllers.doughnut', function() {
     expect(controller.innerRadius).toBe(126);
   });
 
+  describe('ring thickness', function() {
+    function create(cutout, size) {
+      return window.acquireChart({
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [51.78, 120.88, 34.52, 103.57, 34.48],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: false,
+          maintainAspectRatio: false,
+          animation: false,
+          spacing: 0,
+          cutout
+        }
+      }, {
+        canvas: {width: size, height: size}
+      });
+    }
+
+    function thickness(chart) {
+      const meta = chart.getDatasetMeta(0);
+      return meta.controller.outerRadius - meta.controller.innerRadius;
+    }
+
+    it('should scale the thickness with the chart size for a percentage cutout', function() {
+      const small = create('83%', 216);
+      const large = create('83%', 432);
+      const smallOuter = small.getDatasetMeta(0).controller.outerRadius;
+      const largeOuter = large.getDatasetMeta(0).controller.outerRadius;
+
+      expect(thickness(small)).toBeCloseTo(smallOuter * 0.17, 5);
+      expect(thickness(large)).toBeCloseTo(largeOuter * 0.17, 5);
+      expect(thickness(large)).toBeGreaterThan(thickness(small) * 1.5);
+    });
+
+    it('should use a numeric cutout as the inner radius in pixels', function() {
+      const chart = create(80, 216);
+      const meta = chart.getDatasetMeta(0);
+
+      const maxSize = Math.min(chart.chartArea.width, chart.chartArea.height) / 2;
+
+      expect(meta.controller.outerRadius).toBeCloseTo(maxSize, 5);
+      expect(meta.controller.innerRadius).toBeCloseTo(80, 5);
+
+    });
+
+    it('should not draw a ring when a numeric cutout exceeds the outer radius', function() {
+      const controller = create(180, 216).getDatasetMeta(0).controller;
+
+      expect(controller.innerRadius).toBeCloseTo(controller.outerRadius, 5);
+    });
+
+    it('should keep a fixed thickness with a scriptable cutout', function() {
+      const cutout = (ctx) => {
+        const {width, height} = ctx.chart.chartArea;
+        return Math.min(width, height) / 2 - 12;
+      };
+      const chart = create(cutout, 216);
+      expect(thickness(chart)).toBeCloseTo(12, 5);
+
+      chart.resize(432, 432);
+      expect(thickness(chart)).toBeCloseTo(12, 5);
+    });
+  });
+
   describe('Interactions', function() {
     beforeEach(function() {
       this.chart = window.acquireChart({
