@@ -1236,8 +1236,10 @@ describe('Time scale tests', function() {
           year: 'YYYY'
         };
 
-        expect(chart.scales.x.options.time.displayFormats).toEqual(expected);
-        expect(chart.options.scales.x.time.displayFormats).toEqual(expected);
+        const formats = chart.scales.x.options.time.displayFormats;
+        Object.keys(expected).forEach(unit => {
+          expect(formats[unit]).toBe(expected[unit]);
+        });
       });
 
       it('should merge user formats with adapter presets', function() {

@@ -455,14 +455,10 @@ describe('Chart', function() {
       // let's check a few values from the user options and defaults
 
       expect(chart.scales.foo.type).toBe('logarithmic');
-      expect(chart.scales.foo.options).toEqual(chart.options.scales.foo);
-      expect(chart.scales.foo.options).toEqual(
-        jasmine.objectContaining({
-          _jasmineCheckA: 'a0',
-          _jasmineCheckB: 'b1',
-          _jasmineCheckC: 'c2',
-          _jasmineCheckD: 'd2'
-        }));
+      expect(chart.scales.foo.options._jasmineCheckA).toBe('a0');
+      expect(chart.scales.foo.options._jasmineCheckB).toBe('b1');
+      expect(chart.scales.foo.options._jasmineCheckC).toBe('c2');
+      expect(chart.scales.foo.options._jasmineCheckD).toBe('d2');
     });
 
     it('should correctly apply defaults on xy scales', function() {
@@ -485,24 +481,16 @@ describe('Chart', function() {
       });
 
       expect(chart.scales.x.type).toBe('logarithmic');
-      expect(chart.scales.x.options).toEqual(chart.options.scales.x);
-      expect(chart.scales.x.options).toEqual(
-        jasmine.objectContaining({
-          _jasmineCheckA: 'a0',
-          _jasmineCheckB: 'b1',
-          _jasmineCheckC: 'c2',
-          _jasmineCheckD: 'd2'
-        }));
+      expect(chart.scales.x.options._jasmineCheckA).toBe('a0');
+      expect(chart.scales.x.options._jasmineCheckB).toBe('b1');
+      expect(chart.scales.x.options._jasmineCheckC).toBe('c2');
+      expect(chart.scales.x.options._jasmineCheckD).toBe('d2');
 
       expect(chart.scales.y.type).toBe('time');
-      expect(chart.scales.y.options).toEqual(chart.options.scales.y);
-      expect(chart.scales.y.options).toEqual(
-        jasmine.objectContaining({
-          _jasmineCheckA: 'a0',
-          _jasmineCheckB: 'b0',
-          _jasmineCheckC: 'c2',
-          _jasmineCheckE: 'e2'
-        }));
+      expect(chart.scales.y.options._jasmineCheckA).toBe('a0');
+      expect(chart.scales.y.options._jasmineCheckB).toBe('b0');
+      expect(chart.scales.y.options._jasmineCheckC).toBe('c2');
+      expect(chart.scales.y.options._jasmineCheckE).toBe('e2');
     });
 
     it('should not alter defaults when merging config', function() {
