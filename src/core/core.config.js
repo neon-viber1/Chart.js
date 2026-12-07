@@ -103,12 +103,6 @@ function mergeScaleConfig(config, options) {
     });
   });
 
-  // apply scale defaults, if not overridden by dataset defaults
-  Object.keys(scales).forEach(key => {
-    const scale = scales[key];
-    mergeIf(scale, [defaults.scales[scale.type], defaults.scale]);
-  });
-
   return scales;
 }
 
@@ -330,9 +324,24 @@ export default class Config {
    */
   chartOptionScopes() {
     const {options, type} = this;
+    const scaleIds = Object.keys(options.scales || {});
+    const typeScales = {};
+    const baseScales = {};
+
+    // Scale defaults are resolved lazily from the live default objects (instead of being
+    // copied into the options), so later changes to defaults are picked up on update.
+    scaleIds.forEach(id => {
+      const typeDefaults = defaults.scales[options.scales[id].type];
+      if (typeDefaults) {
+        typeScales[id] = typeDefaults;
+      }
+      baseScales[id] = defaults.scale;
+    });
 
     return [
       options,
+      {scales: typeScales},
+      {scales: baseScales},
       overrides[type] || {},
       defaults.datasets[type] || {}, // https://github.com/chartjs/Chart.js/issues/8531
       {type},

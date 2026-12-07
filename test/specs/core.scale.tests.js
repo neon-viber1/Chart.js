@@ -897,4 +897,124 @@ describe('Core.scale', function() {
       expect(scales.x.options.title.strokeWidth).toBeUndefined();
     });
   });
+
+  describe('runtime default changes', function() {
+    let saved;
+
+    beforeEach(function() {
+      saved = {color: Chart.defaults.color, borderColor: Chart.defaults.borderColor};
+    });
+
+    afterEach(function() {
+      Chart.defaults.color = saved.color;
+      Chart.defaults.borderColor = saved.borderColor;
+      Chart.defaults.scale.ticks.color = undefined;
+      Chart.defaults.scale.grid.color = undefined;
+      Chart.defaults.scale.grid.lineWidth = 1;
+      Chart.defaults.scales.linear.ticks.color = undefined;
+    });
+
+    function create(type, options, datasetExtra) {
+      return window.acquireChart({
+        type,
+        data: {
+          labels: ['a', 'b', 'c'],
+          datasets: [Object.assign({data: [1, 2, 3]}, datasetExtra)]
+        },
+        options: Object.assign({animation: false}, options)
+      });
+    }
+
+    it('should follow changes of Chart.defaults.scale on update', function() {
+      Chart.defaults.scale.ticks.color = 'red';
+      Chart.defaults.scale.grid.color = 'red';
+      const chart = create('line');
+
+      ['blue', 'green'].forEach(color => {
+        Chart.defaults.scale.ticks.color = color;
+        Chart.defaults.scale.grid.color = color;
+        chart.update();
+
+        ['x', 'y'].forEach(id => {
+          const scale = chart.scales[id];
+          expect(scale.options.ticks.color).toBe(color);
+          expect(scale.options.grid.color).toBe(color);
+          expect(scale.options.grid.tickColor).toBe(color);
+          expect(scale.getLabelItems()[0].options.color).toBe(color);
+          expect(scale._computeGridLineItems(chart.chartArea)[0].color).toBe(color);
+        });
+      });
+    });
+
+    it('should follow changes of routed defaults on update', function() {
+      const chart = create('line');
+      Chart.defaults.color = 'blue';
+      Chart.defaults.borderColor = 'blue';
+      chart.update();
+
+      ['x', 'y'].forEach(id => {
+        const options = chart.scales[id].options;
+        expect(options.ticks.color).toBe('blue');
+        expect(options.title.color).toBe('blue');
+        expect(options.grid.color).toBe('blue');
+        expect(options.grid.tickColor).toBe('blue');
+        expect(options.border.color).toBe('blue');
+      });
+    });
+
+    it('should follow changes of non-color scale defaults on update', function() {
+      const chart = create('line');
+      Chart.defaults.scale.grid.lineWidth = 3;
+      chart.update();
+      expect(chart.scales.x.options.grid.lineWidth).toBe(3);
+    });
+
+    it('should follow changes of scale type defaults on update', function() {
+      const chart = create('line');
+      Chart.defaults.scales.linear.ticks.color = 'blue';
+      chart.update();
+      expect(chart.scales.y.options.ticks.color).toBe('blue');
+      expect(chart.scales.x.options.ticks.color).not.toBe('blue');
+    });
+
+    it('should follow changes of routed defaults of the radial scale on update', function() {
+      const chart = create('radar');
+      Chart.defaults.color = 'blue';
+      Chart.defaults.borderColor = 'blue';
+      chart.update();
+      const options = chart.scales.r.options;
+      expect(options.pointLabels.color).toBe('blue');
+      expect(options.ticks.color).toBe('blue');
+      expect(options.angleLines.color).toBe('blue');
+    });
+
+    it('should follow changes of defaults for scales created from dataset axis ids', function() {
+      const chart = create('line', undefined, {xAxisID: 'x2'});
+      Chart.defaults.scale.ticks.color = 'blue';
+      chart.update();
+      expect(Object.keys(chart.scales).sort()).toEqual(['x2', 'y']);
+      expect(chart.scales.x2.options.ticks.color).toBe('blue');
+    });
+
+    it('should keep user options above defaults', function() {
+      const chart = create('line', {scales: {x: {ticks: {color: 'green'}}}});
+      Chart.defaults.scale.ticks.color = 'blue';
+      chart.update();
+      expect(chart.scales.x.options.ticks.color).toBe('green');
+      expect(chart.scales.y.options.ticks.color).toBe('blue');
+
+      chart.options.scales.x.grid.color = 'purple';
+      chart.update();
+      expect(chart.scales.x.options.grid.color).toBe('purple');
+    });
+
+    it('should not copy defaults into the chart config', function() {
+      const chart = create('line');
+      chart.update();
+      expect(chart.config.options.scales.x.ticks).toBeUndefined();
+      expect(chart.config.options.scales.x.grid).toBeUndefined();
+      expect(Object.keys(chart.scales).sort()).toEqual(['x', 'y']);
+      expect(Chart.defaults.scale.ticks.color).toBe(Chart.defaults.color);
+    });
+  });
 });
